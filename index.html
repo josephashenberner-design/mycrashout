@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Evidence Viewer</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial}
+        .wrap{display:flex;flex-direction:column;height:100%;gap:8px;padding:12px;box-sizing:border-box}
+        .controls{display:flex;gap:8px;align-items:center}
+        #viewer{max-width:100%;max-height:80vh;display:block;margin:auto;background:#f3f3f3;object-fit:contain}
+        button{padding:8px 12px}
+        .info{margin-left:auto;font-size:0.9rem;color:#333}
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="controls">
+            <label>
+                Select folder:
+                <input id="dir" type="file" webkitdirectory directory mozdirectory multiple />
+            </label>
+            <button id="prev" disabled>&larr; Prev</button>
+            <button id="next" disabled>Next &rarr;</button>
+            <div class="info" id="info">No images loaded</div>
+        </div>
+        <img id="viewer" alt="No image selected" />
+    </div>
+
+    <script>
+        const input = document.getElementById('dir');
+        const viewer = document.getElementById('viewer');
+        const prevBtn = document.getElementById('prev');
+        const nextBtn = document.getElementById('next');
+        const info = document.getElementById('info');
+
+        let images = [];
+        let index = 0;
+        let currentURL = null;
+
+        function naturalSort(a,b){
+            return new Intl.Collator(undefined,{numeric:true,sensitivity:'base'}).compare(a.name,b.name);
+        }
+
+        function show(i){
+            if(images.length === 0){ viewer.src = ''; info.textContent = 'No images loaded'; prevBtn.disabled = nextBtn.disabled = true; return; }
+            index = (i + images.length) % images.length;
+            if(currentURL) URL.revokeObjectURL(currentURL);
+            currentURL = URL.createObjectURL(images[index]);
+            viewer.src = currentURL;
+            info.textContent = `${index+1} / ${images.length} — ${images[index].name}`;
+            prevBtn.disabled = nextBtn.disabled = false;
+        }
+
+        input.addEventListener('change', e => {
+            const files = Array.from(e.target.files || []);
+            images = files.filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|gif|bmp|webp|svg)$/i.test(f.name));
+            images.sort(naturalSort);
+            index = 0;
+            show(0);
+        });
+
+        prevBtn.addEventListener('click', ()=> show(index-1));
+        nextBtn.addEventListener('click', ()=> show(index+1));
+
+        document.addEventListener('keydown', (e) => {
+            if(images.length === 0) return;
+            if(e.key === 'ArrowLeft') show(index-1);
+            if(e.key === 'ArrowRight') show(index+1);
+        });
+    </script>
+</body>
+</html>
